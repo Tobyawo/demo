@@ -1,0 +1,75 @@
+# =============================================================================
+# 12-Factor App: Config in environment (III). Override any value via env vars.
+# =============================================================================
+spring:
+  application:
+    name: ${SPRING_APPLICATION_NAME:demo}
+  threads:
+    virtual:
+      # Java 21: virtual threads for servlet stack (throughput under load)
+      enabled: ${SPRING_THREADS_VIRTUAL_ENABLED:true}
+  datasource:
+    url: ${DATABASE_URL:jdbc:h2:mem:secureapi;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}
+    username: ${DATABASE_USERNAME:sa}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:10}
+  h2:
+    console:
+      enabled: ${H2_CONSOLE_ENABLED:false}
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 20
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+
+# OWASP-minded API defaults (no secrets committed; use env in production)
+app:
+  security:
+    # BCrypt hash of password — generate with BCryptPasswordEncoder; for local dev only:
+    # Default encodes "change-me-in-production" — OVERRIDE via API_USER_PASSWORD_HASH in prod
+    api-username: ${API_USERNAME:apiuser}
+    # Local demo only: matches BCrypt-encrypted "password" — set API_PASSWORD in production.
+    api-password: ${API_PASSWORD:{bcrypt}$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG}
+  api:
+    resource:
+      max-name-length: 120
+      max-description-length: 2000
+    product:
+      max-name-length: 200
+      max-sku-length: 64
+      max-category-length: 80
+    query:
+      max-keyword-length: 100
+      max-category-length: 80
+
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    org.springframework.security: ${LOG_LEVEL_SECURITY:INFO}
